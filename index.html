@@ -10,7 +10,6 @@
 :root{
   --blue:#0b2d5c;
   --blue2:#0f4c81;
-  --white:#ffffff;
   --bg:#f3f7fb;
   --fontSize:16px;
 }
@@ -28,9 +27,20 @@ body{
   padding:30px;
   box-shadow:0 15px 40px rgba(0,0,0,.15);
 }
-header{text-align:center;margin-bottom:20px}
+header{text-align:center;margin-bottom:15px}
 header h1{margin:0;color:var(--blue);font-size:2rem}
 header p{margin:6px 0 0;color:#555}
+
+.instructions{
+  background:#eef5ff;
+  border-right:5px solid var(--blue);
+  padding:15px;
+  border-radius:12px;
+  margin:20px 0;
+  color:#333;
+  font-size:1rem;
+}
+.instructions strong{color:var(--blue)}
 
 .controls{
   display:flex;
@@ -38,10 +48,7 @@ header p{margin:6px 0 0;color:#555}
   gap:10px;
   margin-bottom:20px;
 }
-.controls button{
-  padding:8px 14px;
-  font-size:1rem;
-}
+.controls button{padding:8px 14px}
 
 .card{
   background:var(--bg);
@@ -100,6 +107,13 @@ footer{
   <h1>متابعة حفظ القرآن</h1>
   <p>إهداء من فايزة علي المطيري</p>
 </header>
+
+<!-- تعليمات -->
+<div class="instructions">
+  <strong>تنبيه مهم:</strong><br>
+  • يرجى إدخال <strong>الأرقام باللغة الإنجليزية فقط</strong> (1, 2, 3 …) لضمان حفظ البيانات بشكل صحيح.<br>
+  • يتم حفظ جميع المعلومات <strong>على هذا الجهاز فقط</strong> ولا يتم إرسالها أو مشاركتها عبر الإنترنت.
+</div>
 
 <!-- التحكم بالخط -->
 <div class="controls">
@@ -168,6 +182,9 @@ footer{
 
 </div>
 
+<!-- مكتبة Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
 <script>
 /* السور */
 const surahs=[
@@ -190,15 +207,17 @@ surahs.forEach(s=>{
   surah.appendChild(o);
 });
 
-/* السجلات */
+/* حفظ */
 function saveRecord(){
   const data=JSON.parse(localStorage.getItem("quran")||"[]");
   data.push({
     date:new Date().toLocaleDateString("ar-SA"),
     name:name.value,
     surah:surah.value,
-    m:`${mFrom.value}-${mTo.value}`,
-    r:`${rFrom.value}-${rTo.value}`,
+    mFrom:mFrom.value,
+    mTo:mTo.value,
+    rFrom:rFrom.value,
+    rTo:rTo.value,
     notes:notes.value
   });
   localStorage.setItem("quran",JSON.stringify(data));
@@ -213,31 +232,29 @@ function load(){
       <td>${d.date}</td>
       <td>${d.name}</td>
       <td>${d.surah}</td>
-      <td>${d.m}</td>
-      <td>${d.r}</td>
+      <td>${d.mFrom}-${d.mTo}</td>
+      <td>${d.rFrom}-${d.rTo}</td>
     </tr>`;
   });
 }
 load();
 
-/* تصدير */
+/* Excel */
 function exportExcel(){
   const data=JSON.parse(localStorage.getItem("quran")||"[]");
-  let csv="الاسم,التاريخ,السورة,الحفظ,التلاوة,ملاحظات\n";
+  const rows=[["الاسم","التاريخ","السورة","من آية (حفظ)","إلى آية (حفظ)","من آية (تلاوة)","إلى آية (تلاوة)","ملاحظات"]];
   data.forEach(d=>{
-    csv+=`${d.name},${d.date},${d.surah},${d.m},${d.r},${d.notes}\n`;
+    rows.push([d.name,d.date,d.surah,d.mFrom,d.mTo,d.rFrom,d.rTo,d.notes||""]);
   });
-  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download="متابعة_حفظ_القرآن.csv";
-  a.click();
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"المتابعة");
+  XLSX.writeFile(wb,"متابعة_حفظ_القرآن.xlsx");
 }
 
 /* الخط */
 let fontSize=parseInt(localStorage.getItem("fontSize"))||16;
 document.documentElement.style.setProperty("--fontSize",fontSize+"px");
-
 function changeFont(step){
   fontSize=Math.min(22,Math.max(14,fontSize+(step*2)));
   document.documentElement.style.setProperty("--fontSize",fontSize+"px");
